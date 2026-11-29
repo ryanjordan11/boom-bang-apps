@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Boom Apps — Home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #12151c;
+      --surface-2: #181c26;
+      --line: #262b38;
+      --text: #eef1f7;
+      --muted: #9aa3b5;
+      --accent: #7c9cff;
+      --accent-2: #a78bfa;
+      --green: #5eead4;
+      --rust: #f0a07a;
+      --blue: #60a5fa;
+      --lime: #bef264;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 500px at 10% -10%, #1a2240 0%, transparent 55%),
+        radial-gradient(700px 400px at 90% 0%, #2a1a40 0%, transparent 50%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', system-ui, sans-serif;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .shell { max-width: 1120px; margin: 0 auto; padding: 0 24px 64px; }
+
+    /* Nav */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(11, 13, 18, 0.78);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      font-size: 18px;
+    }
+    .mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      box-shadow: 0 8px 20px #7c9cff33;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-links a {
+      padding: 8px 12px;
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 500;
+      transition: 0.15s ease;
+    }
+    .nav-links a:hover {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    /* Dropdown */
+    .dropdown {
+      position: relative;
+    }
+    .dropdown-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .dropdown-btn:hover,
+    .dropdown.open .dropdown-btn {
+      border-color: #3a4258;
+      background: var(--surface-2);
+    }
+    .chevron {
+      width: 0;
+      height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid var(--muted);
+      transition: transform 0.15s ease;
+    }
+    .dropdown.open .chevron { transform: rotate(180deg); }
+
+    .dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      min-width: 260px;
+      padding: 8px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      box-shadow: 0 18px 40px #00000066;
+      display: none;
+    }
+    .dropdown.open .dropdown-menu { display: block; }
+    .dropdown-menu a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .dropdown-menu a:hover { background: var(--surface-2); }
+    .dropdown-menu .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dropdown-menu .hint {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 40px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(42px, 7vw, 72px);
+      line-height: 0.98;
+      letter-spacing: -0.02em;
+      margin: 0 0 18px;
+      max-width: 14ch;
+    }
+    .hero h1 em {
+      font-style: italic;
+      color: #c7d2fe;
+    }
+    .hero p {
+      max-width: 48ch;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.55;
+      margin: 0 0 28px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      border: 1px solid transparent;
+      transition: 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b0d12;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 24px #7c9cff44; }
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--line);
+      color: var(--text);
+    }
+    .btn-ghost:hover { background: var(--surface-2); }
+
+    /* Cards */
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 24px 0 18px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: -0.03em;
+    }
+    .section-head span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      min-height: 220px;
+      padding: 22px;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.03), transparent 40%),
+        var(--surface);
+      transition: 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: auto -20% -40% auto;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: var(--glow, #7c9cff22);
+      filter: blur(20px);
+      pointer-events: none;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: #3a4258;
+      box-shadow: 0 18px 36px #00000055;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 28px;
+    }
+    .icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      background: var(--icon-bg, #1e2433);
+      border: 1px solid var(--line);
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 9px;
+      background: rgba(255,255,255,0.02);
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+      flex: 1;
+    }
+    .card-footer {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .arrow {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      transition: 0.15s ease;
+    }
+    .card:hover .arrow {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    footer {
+      margin-top: 56px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 820px) {
+      .nav-links { display: none; }
+      .hero { padding-top: 48px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="index.html">
+        <span class="mark">B</span>
+        Boom Apps
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="Caravan Camping  Rentals.html">Caravan</a>
+        <a href="Shortly URL Shortener.html">Shortly</a>
+        <a href="Where Did My Money Go  Interactive Spending Tracker.html">Moneywise</a>
+        <a href="ai_character_creator.html">PersonaForge</a>
+        <a href="gemini_full_production_clone.html">Gemini</a>
+      </nav>
+
+      <div class="dropdown" id="appsDropdown">
+        <button class="dropdown-btn" type="button" aria-haspopup="true" aria-expanded="false" id="appsDropdownBtn">
+          Apps
+          <span class="chevron" aria-hidden="true"></span>
+        </button>
+        <div class="dropdown-menu" role="menu" aria-label="All apps">
+          <a role="menuitem" href="Caravan Camping  Rentals.html">
+            <span class="dot" style="background:#f0a07a"></span>
+            <span>Caravan<span class="hint">Camping &amp; rentals</span></span>
+          </a>
+          <a role="menuitem" href="Shortly URL Shortener.html">
+            <span class="dot" style="background:#60a5fa"></span>
+            <span>Shortly<span class="hint">URL shortener</span></span>
+          </a>
+          <a role="menuitem" href="Where Did My Money Go  Interactive Spending Tracker.html">
+            <span class="dot" style="background:#bef264"></span>
+            <span>Moneywise<span class="hint">Spending tracker</span></span>
+          </a>
+          <a role="menuitem" href="ai_character_creator.html">
+            <span class="dot" style="background:#a78bfa"></span>
+            <span>PersonaForge<span class="hint">AI character studio</span></span>
+          </a>
+          <a role="menuitem" href="gemini_full_production_clone.html">
+            <span class="dot" style="background:#5eead4"></span>
+            <span>Gemini<span class="hint">AI chat clone</span></span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="eyebrow">Local app gallery</div>
+      <h1>All your Boom apps in <em>one place.</em></h1>
+      <p>Jump into any project from this homepage, or use the Apps dropdown in the nav to open a page quickly.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#apps">Browse apps</a>
+        <button class="btn btn-ghost" type="button" id="openDropdownCta">Open apps menu</button>
+      </div>
+    </section>
+
+    <div class="section-head" id="apps">
+      <h2>Apps</h2>
+      <span>5 projects ready to open</span>
+    </div>
+
+    <section class="grid" aria-label="App links">
+      <a class="card" href="Caravan Camping  Rentals.html" style="--glow:#f0a07a33; --icon-bg:#2a1d18">
+        <div class="card-top">
+          <div class="icon">⛺</div>
+          <span class="badge">Travel</span>
+        </div>
+        <h3>Caravan</h3>
+        <p>Stay outside, beautifully. Find camping stays, rent restored caravans, and browse the community journal.</p>
+        <div class="card-footer">
+          <span>Open app</span>
+          <span class="arrow">→</span>
+        </div>
+      </a>
+
+      <a class="card" href="Shortly URL Shortener.html" style="--glow:#60a5fa33; --icon-bg:#172033">
+        <div class="card-top">
+          <div class="icon">↗</div>
+          <span class="badge">Utility</span>
+        </div>
+        <h3>Shortly</h3>
+        <p>Create, manage, and track shortened links in a clean workspace dashboard.</p>
+        <div class="card-footer">
+          <span>Open app</span>
+          <span class="arrow">→</span>
+        </div>
+      </a>
+
+      <a class="card" href="Where Did My Money Go  Interactive Spending Tracker.html" style="--glow:#bef26433; --icon-bg:#1d2a18">
+        <div class="card-top">
+          <div class="icon">↘</div>
+          <span class="badge">Finance</span>
+        </div>
+        <h3>Moneywise</h3>
+        <p>Interactive spending tracker that shows where your money went, month by month.</p>
+        <div class="card-footer">
+          <span>Open app</span>
+          <span class="arrow">→</span>
+        </div>
+      </a>
+
+      <a class="card" href="ai_character_creator.html" style="--glow:#a78bfa33; --icon-bg:#221833">
+        <div class="card-top">
+          <div class="icon">✦</div>
+          <span class="badge">AI</span>
+        </div>
+        <h3>PersonaForge</h3>
+        <p>AI character studio for building rich personas with portraits and story details.</p>
+        <div class="card-footer">
+          <span>Open app</span>
+          <span class="arrow">→</span>
+        </div>
+      </a>
+
+      <a class="card" href="gemini_full_production_clone.html" style="--glow:#5eead433; --icon-bg:#152826">
+        <div class="card-top">
+          <div class="icon">◇</div>
+          <span class="badge">AI Chat</span>
+        </div>
+        <h3>Gemini</h3>
+        <p>Full production-style Gemini chat UI clone for exploring conversational AI flows.</p>
+        <div class="card-footer">
+          <span>Open app</span>
+          <span class="arrow">→</span>
+        </div>
+      </a>
+    </section>
+
+    <footer>
+      <span>Boom Apps homepage</span>
+      <span>Use the nav links or the Apps dropdown to jump anywhere.</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const dropdown = document.getElementById('appsDropdown');
+      const button = document.getElementById('appsDropdownBtn');
+      const cta = document.getElementById('openDropdownCta');
+
+      function setOpen(open) {
+        dropdown.classList.toggle('open', open);
+        button.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+
+      button.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setOpen(!dropdown.classList.contains('open'));
+      });
+
+      cta.addEventListener('click', function () {
+        setOpen(true);
+        button.focus();
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!dropdown.contains(e.target)) setOpen(false);
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') setOpen(false);
+      });
+    })();
+  </script>
+</body>
+</html>

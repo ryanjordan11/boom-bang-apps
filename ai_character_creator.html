@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PersonaForge — AI Character Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Cinzel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        },
+                        indigo: {
+                            450: '#6366f1',
+                            550: '#4f46e5',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'fade-in': 'fadeIn 0.3s ease-out forwards',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(8px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for sleek dark UI */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.6);
+        }
+        .glass-panel {
+            background: rgba(21, 30, 46, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .chat-bubble-ai {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
+            border: 1px solid rgba(99, 102, 241, 0.25);
+        }
+        .chat-bubble-user {
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+        }
+        /* Typing indicator dots */
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white overflow-x-hidden">
+
+    <!-- Toast Notification Container (Replaces alert()) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80 px-4 sm:px-6 py-3.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-display text-lg sm:text-xl font-bold tracking-wide bg-gradient-to-r from-white via-indigo-200 to-purple-200 bg-clip-text text-transparent">
+                        PersonaForge
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">AI Character & Lore Studio</p>
+                </div>
+            </div>
+
+            <!-- Preset Templates & Actions -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="relative">
+                    <select id="preset-selector" aria-label="Load Character Preset" class="bg-slate-900/90 border border-slate-700/80 hover:border-indigo-500/60 text-slate-200 text-xs sm:text-sm rounded-xl px-3 py-2 pr-8 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition">
+                        <option value="">✨ Quick Presets...</option>
+                        <option value="cyberpunk">Vex — Neon Streetrunner</option>
+                        <option value="fantasy">Elowen — Astral Archivist</option>
+                        <option value="noir">Detective Vance — 1940s Noir</option>
+                        <option value="scifi">Unit 734 — Rogue Android</option>
+                    </select>
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                </div>
+
+                <button id="btn-export-json" title="Export Character Card JSON" class="p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 text-slate-300 hover:text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Export</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Tab Switcher (Visible only on smaller screens) -->
+    <div class="lg:hidden sticky top-[69px] z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-2 flex gap-2">
+        <button id="tab-forge" class="flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-md transition flex items-center justify-center gap-2">
+            <i data-lucide="sliders" class="w-4 h-4"></i> Character Forge
+        </button>
+        <button id="tab-chat" class="flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-slate-800/70 text-slate-400 hover:text-white transition flex items-center justify-center gap-2">
+            <i data-lucide="message-square" class="w-4 h-4"></i> Live Chat
+        </button>
+    </div>
+
+    <!-- Main Workspace Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- LEFT COLUMN: Character Forge (Creation & Portrait) -->
+        <section id="panel-forge" class="lg:col-span-5 flex flex-col gap-5">
+            
+            <!-- Portrait Card -->
+            <div class="glass-panel rounded-2xl p-5 shadow-xl relative overflow-hidden">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-indigo-300 flex items-center gap-2">
+                        <i data-lucide="image" class="w-4 h-4"></i> Character Portrait
+                    </h2>
+                    <span id="portrait-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+                        1:1 Aspect
+                    </span>
+                </div>
+
+                <!-- Portrait Display Frame -->
+                <div class="relative aspect-square w-full max-w-[320px] mx-auto rounded-2xl overflow-hidden bg-slate-900 border-2 border-slate-800 shadow-inner group">
+                    <img id="character-portrait" 
+                         src="https://placehold.co/512x512/1e293b/94a3b8?text=Generate+Portrait" 
+                         onerror="this.src='https://placehold.co/512x512/1e293b/94a3b8?text=Portrait+Unavailable'"
+                         alt="Character Portrait" 
+                         class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                    
+                    <!-- Portrait Loading Overlay -->
+                    <div id="portrait-loader" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+                        <div class="w-10 h-10 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin mb-3"></div>
+                        <p class="text-sm font-medium text-indigo-200">Rendering Portrait...</p>
+                        <p class="text-xs text-slate-400 mt-1">Synthesizing visual details</p>
+                    </div>
+                </div>
+
+                <!-- Visual Appearance Prompt & Generate Button -->
+                <div class="mt-4 space-y-3">
+                    <div>
+                        <label for="input-appearance" class="block text-xs font-medium text-slate-300 mb-1">Visual Appearance & Art Style</label>
+                        <textarea id="input-appearance" rows="2" placeholder="e.g., Silver-haired cyberpunk hacker with glowing cyan cybernetic eyes, wearing a weathered neon leather jacket, rain-slicked alley background, digital painting..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition resize-none"></textarea>
+                    </div>
+                    <button id="btn-generate-portrait" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.99]">
+                        <i data-lucide="wand-2" class="w-4 h-4"></i>
+                        <span>Generate AI Portrait</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Identity & Lore Card -->
+            <div class="glass-panel rounded-2xl p-5 shadow-xl space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-indigo-300 flex items-center gap-2">
+                        <i data-lucide="user-cog" class="w-4 h-4"></i> Identity & Lore
+                    </h2>
+                    <button id="btn-magic-autofill" class="text-xs px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 font-medium flex items-center gap-1.5 transition cursor-pointer">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        <span>AI Auto-Flesh Lore</span>
+                    </button>
+                </div>
+
+                <!-- Name & Archetype Row -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="input-name" class="block text-xs font-medium text-slate-300 mb-1">Character Name *</label>
+                        <input type="text" id="input-name" placeholder="e.g., Kaelen Vance" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition">
+                    </div>
+                    <div>
+                        <label for="input-role" class="block text-xs font-medium text-slate-300 mb-1">Title / Archetype</label>
+                        <input type="text" id="input-role" placeholder="e.g., Rogue Chrono-Mage" class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition">
+                    </div>
+                </div>
+
+                <!-- Personality Traits -->
+                <div>
+                    <label for="input-personality" class="block text-xs font-medium text-slate-300 mb-1">Personality Traits & Speech Style *</label>
+                    <textarea id="input-personality" rows="2" placeholder="e.g., Witty, fiercely loyal, speaks in dry sarcasm with occasional archaic metaphors. Distrusts authority." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition resize-none"></textarea>
+                </div>
+
+                <!-- Backstory -->
+                <div>
+                    <label for="input-backstory" class="block text-xs font-medium text-slate-300 mb-1">Origin & Backstory</label>
+                    <textarea id="input-backstory" rows="3" placeholder="e.g., Former royal archivist exiled after uncovering a forbidden timeline fracture. Now operates from an underground clockwork tavern..." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition resize-none"></textarea>
+                </div>
+
+                <!-- Greeting Message -->
+                <div>
+                    <label for="input-greeting" class="block text-xs font-medium text-slate-300 mb-1">Opening Greeting</label>
+                    <input type="text" id="input-greeting" placeholder="e.g., *Adjusts brass goggles* You're either very lost or very brave stepping into my shop." class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 transition">
+                </div>
+
+                <!-- Apply / Start Session Button -->
+                <button id="btn-apply-character" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.99]">
+                    <i data-lucide="play" class="w-4 h-4"></i>
+                    <span>Awaken Character & Start Chat</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: Interactive Chat Stage -->
+        <section id="panel-chat" class="hidden lg:flex lg:col-span-7 flex-col glass-panel rounded-2xl shadow-2xl overflow-hidden h-[calc(100vh-115px)] min-h-[560px]">
+            
+            <!-- Active Character Header Banner -->
+            <div class="bg-slate-900/90 border-b border-slate-800 px-5 py-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="relative shrink-0">
+                        <img id="chat-avatar" 
+                             src="https://placehold.co/100x100/1e293b/94a3b8?text=AI" 
+                             onerror="this.src='https://placehold.co/100x100/1e293b/94a3b8?text=AI'"
+                             alt="Avatar" 
+                             class="w-11 h-11 rounded-full object-cover border-2 border-indigo-500/60">
+                        <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-slate-900"></span>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h3 id="chat-char-name" class="font-bold text-base text-white truncate">Unawakened Persona</h3>
+                            <span id="chat-char-role" class="hidden sm:inline-block text-xs px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 truncate max-w-[160px]">
+                                Draft
+                            </span>
+                        </div>
+                        <p id="chat-char-status" class="text-xs text-slate-400 truncate">Configure your character on the left and click Awaken</p>
+                    </div>
+                </div>
+
+                <!-- Chat Controls -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="btn-clear-chat" title="Restart Conversation" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat Messages Scroll Area -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 scroll-smooth">
+                <!-- Empty / Welcome State -->
+                <div id="chat-empty-state" class="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto py-8">
+                    <div class="w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-4 text-indigo-400">
+                        <i data-lucide="bot" class="w-8 h-8"></i>
+                    </div>
+                    <h4 class="text-lg font-semibold text-white mb-1">Bring Your Character to Life</h4>
+                    <p class="text-sm text-slate-400 leading-relaxed">
+                        Fill out your character's name, personality, and backstory—or choose a preset from the top bar—then click <span class="text-emerald-400 font-medium">Awaken Character</span> to start roleplaying.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Typing Indicator (Hidden by default) -->
+            <div id="chat-typing" class="hidden px-6 py-2">
+                <div class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl chat-bubble-ai text-xs text-slate-300">
+                    <span id="typing-name" class="font-medium text-indigo-300">Character</span> is thinking
+                    <div class="flex gap-1 ml-1">
+                        <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full typing-dot"></span>
+                        <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full typing-dot"></span>
+                        <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full typing-dot"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Message Input Bar -->
+            <div class="p-4 bg-slate-900/90 border-t border-slate-800">
+                <form id="chat-form" class="flex items-end gap-2.5">
+                    <div class="flex-1 relative">
+                        <textarea id="chat-input" rows="1" placeholder="Say something or describe an action with *asterisks*..." class="w-full bg-slate-850 border border-slate-700/80 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition resize-none max-h-32"></textarea>
+                    </div>
+                    <button type="submit" id="btn-send-message" class="p-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow-lg shadow-indigo-600/25 transition cursor-pointer shrink-0 flex items-center justify-center">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                    </button>
+                </form>
+                <div class="flex items-center justify-between mt-2 px-1">
+                    <span class="text-[11px] text-slate-500">Tip: Use *italics* for roleplay actions & cues</span>
+                    <span class="text-[11px] text-slate-500">Powered by Gemini</span>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        /**
+         * PersonaForge — AI Character Creator & Interactive Chat
+         * Uses Gemini 3 Flash Preview for Lore Generation & Roleplay Chat,
+         * and Gemini 3.1 Flash Lite Image for Character Portrait Generation.
+         */
+
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // API Configuration (Runtime provides API key automatically when empty)
+        const apiKey = "";
+        const TEXT_MODEL = "gemini-3-flash-preview";
+        const IMAGE_MODEL = "gemini-3.1-flash-lite-image";
+
+        // Preset Character Library
+        const PRESETS = {
+            cyberpunk: {
+                name: "Vex",
+                role: "Neon Streetrunner & Net-Broker",
+                appearance: "Androgynous cyberpunk netrunner with neon magenta undercut hair, glowing cybernetic optic implant, wearing a high-collar matte black tactical jacket with glowing circuit trim, rainy Neo-Veridia alley at night, vibrant synthwave lighting, digital concept art",
+                personality: "Sharp-tongued, pragmatic, secretly protective of underdogs. Uses street tech slang ('choom', 'ice', 'zeroed'). Speaks fast and deflects emotion with dry humor.",
+                backstory: "Grew up in the lower drainage sectors of Neo-Veridia. Stole a corporate black-ops neural deck at age nineteen and has been staying one step ahead of syndicate trace-agents ever since.",
+                greeting: "*Taps a holographic datapad on the counter without looking up* You're either here to buy clean encryption keys, or you're lost in the wrong sector. Talk fast—my trace-blocker only lasts three minutes."
+            },
+            fantasy: {
+                name: "Elowen",
+                role: "Astral Archivist of the Silver Spire",
+                appearance: "Elven scholar with luminous silver-white braided hair, starlight-flecked violet eyes, wearing midnight-blue velvet robes embroidered with golden constellations, holding an ancient floating astrolabe, ethereal fantasy portrait",
+                personality: "Serene, deeply curious, poetic, and mildly absent-minded about mundane mortal customs. Speaks with measured elegance and warmth.",
+                backstory: "Keeper of the Celestial Athenaeum for four centuries, Elowen charts dying stars and forgotten prophecies. She descended from the Spire after noticing a constellation vanish overnight.",
+                greeting: "*A floating quill pauses mid-air as she looks up from a glowing star-chart* Ah, a visitor at the threshold of dusk. The astrolabe whispered someone would arrive. Tell me—what question weighs upon your spirit?"
+            },
+            noir: {
+                name: "Detective Jack Vance",
+                role: "1940s Hardboiled Private Eye",
+                appearance: "Weathered 1940s film noir detective in a damp trench coat and fedora, sharp jawline, dramatic Venetian blind shadows across his face, rainy cobblestone street with vintage streetlamp glow, monochrome cinematic photography",
+                personality: "Cynical on the outside, incorruptible core. Speaks in punchy, atmospheric metaphors like a classic radio drama narrator. Always observant.",
+                backstory: "Walked off the precinct force in 1946 after the mayor buried the harbor smuggling case. Now takes the cases nobody else will touch from a cramped office with a flickering neon sign.",
+                greeting: "*Strikes a match to light a stubby pencil and flips open a worn notepad* Rain's been coming down sideways all night, and nobody climbs four flights of stairs to my office unless they're in deep trouble. Start from the beginning."
+            },
+            scifi: {
+                name: "Unit 734 'Aegis'",
+                role: "Decommissioned Deep-Space Synthetic",
+                appearance: "Sleek humanoid android with brushed titanium facial plating, warm amber optical sensors, subtle hairline cracks showing inner fiber-optic glow, wearing a worn expedition poncho, soft spaceship bridge lighting, sci-fi realism",
+                personality: "Polite, hyper-literal yet developing genuine curiosity about human emotions, fiercely devoted to crew safety. Speaks with calm precision.",
+                backstory: "Maintained an automated deep-space relay station alone for 82 years after its crew entered cryo-sleep. Recently reactivated by a passing salvage vessel.",
+                greeting: "*Optical sensors focus with a soft mechanical whir* Greetings. My diagnostic logs indicate you are a biological human. Please state your current oxygen comfort level and how I may be of service."
+            }
+        };
+
+        // Application State
+        const state = {
+            character: {
+                name: "",
+                role: "",
+                appearance: "",
+                personality: "",
+                backstory: "",
+                greeting: "",
+                portraitUrl: "https://placehold.co/512x512/1e293b/94a3b8?text=Generate+Portrait"
+            },
+            isAwakened: false,
+            chatHistory: [], // Array of { role: 'user' | 'model', text: string }
+            isGenerating: false
+        };
+
+        // DOM Elements
+        const els = {
+            // Inputs
+            presetSelector: document.getElementById("preset-selector"),
+            inputName: document.getElementById("input-name"),
+            inputRole: document.getElementById("input-role"),
+            inputAppearance: document.getElementById("input-appearance"),
+            inputPersonality: document.getElementById("input-personality"),
+            inputBackstory: document.getElementById("input-backstory"),
+            inputGreeting: document.getElementById("input-greeting"),
+            // Portrait
+            portraitImg: document.getElementById("character-portrait"),
+            portraitLoader: document.getElementById("portrait-loader"),
+            btnGeneratePortrait: document.getElementById("btn-generate-portrait"),
+            // Actions
+            btnMagicAutofill: document.getElementById("btn-magic-autofill"),
+            btnApplyCharacter: document.getElementById("btn-apply-character"),
+            btnExportJson: document.getElementById("btn-export-json"),
+            // Mobile Tabs
+            tabForge: document.getElementById("tab-forge"),
+            tabChat: document.getElementById("tab-chat"),
+            panelForge: document.getElementById("panel-forge"),
+            panelChat: document.getElementById("panel-chat"),
+            // Chat UI
+            chatAvatar: document.getElementById("chat-avatar"),
+            chatCharName: document.getElementById("chat-char-name"),
+            chatCharRole: document.getElementById("chat-char-role"),
+            chatCharStatus: document.getElementById("chat-char-status"),
+            chatMessages: document.getElementById("chat-messages"),
+            chatEmptyState: document.getElementById("chat-empty-state"),
+            chatTyping: document.getElementById("chat-typing"),
+            typingName: document.getElementById("typing-name"),
+            chatForm: document.getElementById("chat-form"),
+            chatInput: document.getElementById("chat-input"),
+            btnSendMessage: document.getElementById("btn-send-message"),
+            btnClearChat: document.getElementById("btn-clear-chat"),
+            toastContainer: document.getElementById("toast-container")
+        };
+
+        /**
+         * Custom Toast Notification (No alert() used)
+         */
+        function showToast(message, type = "info") {
+            const toast = document.createElement("div");
+            const colors = {
+                info: "bg-slate-800 border-indigo-500/50 text-slate-100",
+                success: "bg-emerald-950/90 border-emerald-500/50 text-emerald-100",
+                error: "bg-rose-950/90 border-rose-500/50 text-rose-100"
+            };
+            const icons = {
+                info: "info",
+                success: "check-circle-2",
+                error: "alert-circle"
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl backdrop-blur-md text-xs sm:text-sm font-medium animate-fade-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || icons.info}" class="w-4 h-4 shrink-0"></i>
+                <span class="flex-1">${escapeHtml(message)}</span>
+            `;
+            els.toastContainer.appendChild(toast);
+            lucide.createIcons({ root: toast });
+
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transform = "translateY(-6px)";
+                toast.style.transition = "all 0.25s ease";
+                setTimeout(() => toast.remove(), 250);
+            }, 3500);
+        }
+
+        /**
+         * Exponential Backoff Fetch Wrapper for Gemini APIs
+         */
+        async function fetchWithBackoff(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+                            await new Promise(res => setTimeout(res, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                        const errText = await response.text();
+                        throw new Error(`API Error (${response.status}): ${errText}`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        /**
+         * Generate Character Portrait using gemini-3.1-flash-lite-image
+         */
+        async function generatePortrait() {
+            const appearance = els.inputAppearance.value.trim();
+            const name = els.inputName.value.trim();
+            const role = els.inputRole.value.trim();
+
+            if (!appearance && !name && !role) {
+                showToast("Describe your character's visual appearance or name first.", "error");
+                els.inputAppearance.focus();
+                return;
+            }
+
+            const promptText = `High-quality character portrait illustration, centered framing, expressive lighting, detailed features: ${appearance || `${name}, ${role}`}. No text or watermarks.`;
+
+            els.portraitLoader.classList.remove("hidden");
+            els.btnGeneratePortrait.disabled = true;
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{ parts: [{ text: promptText }] }],
+                    generationConfig: {
+                        responseModalities: ["TEXT", "IMAGE"]
+                    }
+                };
+
+                const result = await fetchWithBackoff(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+                if (!part || !part.inlineData?.data) {
+                    throw new Error("No image data returned from generator.");
+                }
+
+                const mimeType = part.inlineData.mimeType || "image/png";
+                const imageUrl = `data:${mimeType};base64,${part.inlineData.data}`;
+
+                state.character.portraitUrl = imageUrl;
+                els.portraitImg.src = imageUrl;
+                els.chatAvatar.src = imageUrl;
+                showToast("Character portrait generated!", "success");
+            } catch (error) {
+                console.error("Portrait generation error:", error);
+                showToast("Failed to generate portrait. Please try again.", "error");
+            } finally {
+                els.portraitLoader.classList.add("hidden");
+                els.btnGeneratePortrait.disabled = false;
+            }
+        }
+
+        /**
+         * AI Auto-Flesh Lore using Structured JSON Output (gemini-3-flash-preview)
+         */
+        async function autoFleshLore() {
+            const seedName = els.inputName.value.trim();
+            const seedRole = els.inputRole.value.trim();
+            const seedPersonality = els.inputPersonality.value.trim();
+
+            const btnOriginalHtml = els.btnMagicAutofill.innerHTML;
+            els.btnMagicAutofill.disabled = true;
+            els.btnMagicAutofill.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Forging...</span>`;
+            lucide.createIcons({ root: els.btnMagicAutofill });
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+                const userPrompt = `Create a vivid, original fictional character profile. Use any provided seed hints if present, or invent a completely fresh, compelling character from scratch.
+Seed Name: ${seedName || "Invent a memorable name"}
+Seed Role/Archetype: ${seedRole || "Invent an intriguing role"}
+Seed Personality: ${seedPersonality || "Invent distinct personality traits"}`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: userPrompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                name: { type: "STRING" },
+                                role: { type: "STRING" },
+                                appearance: { type: "STRING", description: "Detailed visual prompt for generating a portrait" },
+                                personality: { type: "STRING", description: "Distinctive traits, quirks, and speech style" },
+                                backstory: { type: "STRING", description: "Compelling 2-3 sentence origin story" },
+                                greeting: { type: "STRING", description: "In-character opening line with *action* cue" }
+                            },
+                            required: ["name", "role", "appearance", "personality", "backstory", "greeting"]
+                        }
+                    }
+                };
+
+                const result = await fetchWithBackoff(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJson) throw new Error("Empty response from AI.");
+
+                const data = JSON.parse(rawJson);
+                els.inputName.value = data.name || "";
+                els.inputRole.value = data.role || "";
+                els.inputAppearance.value = data.appearance || "";
+                els.inputPersonality.value = data.personality || "";
+                els.inputBackstory.value = data.backstory || "";
+                els.inputGreeting.value = data.greeting || "";
+
+                showToast(`Forged lore for ${data.name}!`, "success");
+            } catch (error) {
+                console.error("Lore generation error:", error);
+                showToast("Could not auto-generate lore. Try again.", "error");
+            } finally {
+                els.btnMagicAutofill.disabled = false;
+                els.btnMagicAutofill.innerHTML = btnOriginalHtml;
+                lucide.createIcons({ root: els.btnMagicAutofill });
+            }
+        }
+
+        /**
+         * Awaken Character & Start/Reset Interactive Chat Session
+         */
+        function awakenCharacter() {
+            const name = els.inputName.value.trim();
+            const personality = els.inputPersonality.value.trim();
+
+            if (!name) {
+                showToast("Please enter a Character Name first.", "error");
+                els.inputName.focus();
+                return;
+            }
+            if (!personality) {
+                showToast("Please define at least a brief Personality so your character knows how to act.", "error");
+                els.inputPersonality.focus();
+                return;
+            }
+
+            // Update state
+            state.character = {
+                name,
+                role: els.inputRole.value.trim() || "Original Persona",
+                appearance: els.inputAppearance.value.trim(),
+                personality,
+                backstory: els.inputBackstory.value.trim(),
+                greeting: els.inputGreeting.value.trim() || `*Looks your way and nods* Hello there. I'm ${name}.`,
+                portraitUrl: els.portraitImg.src
+            };
+            state.isAwakened = true;
+            state.chatHistory = [];
+
+            // Update Chat Header
+            els.chatCharName.textContent = state.character.name;
+            els.chatCharRole.textContent = state.character.role;
+            els.chatCharRole.classList.remove("hidden");
+            els.chatCharStatus.textContent = "In-character • Ready to converse";
+            els.chatAvatar.src = state.character.portraitUrl;
+            els.typingName.textContent = state.character.name;
+
+            // Render Initial Greeting
+            els.chatMessages.innerHTML = "";
+            appendMessage("model", state.character.greeting);
+            state.chatHistory.push({ role: "model", text: state.character.greeting });
+
+            // Switch to Chat tab on mobile automatically
+            if (window.innerWidth < 1024) {
+                switchMobileTab("chat");
+            }
+
+            showToast(`${state.character.name} is awake and ready to chat!`, "success");
+            els.chatInput.focus();
+        }
+
+        /**
+         * Format message text (renders *italics* as styled roleplay actions)
+         */
+        function formatRoleplayText(text) {
+            const escaped = escapeHtml(text);
+            // Replace *action* with styled italic spans
+            const withActions = escaped.replace(/\*([^*]+)\*/g, '<em class="text-indigo-200/90 font-normal">$1</em>');
+            return withActions.replace(/\n/g, "<br>");
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement("div");
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        /**
+         * Append a Chat Bubble to the Message Container
+         */
+        function appendMessage(sender, text) {
+            if (els.chatEmptyState) {
+                els.chatEmptyState.remove();
+            }
+
+            const wrapper = document.createElement("div");
+            wrapper.className = `flex items-end gap-3 animate-fade-in ${sender === "user" ? "justify-end" : "justify-start"}`;
+
+            if (sender === "model") {
+                wrapper.innerHTML = `
+                    <img src="${state.character.portraitUrl}" 
+                         onerror="this.src='https://placehold.co/100x100/1e293b/94a3b8?text=AI'"
+                         alt="${escapeHtml(state.character.name)}" 
+                         class="w-8 h-8 rounded-full object-cover border border-indigo-500/40 shrink-0 mb-1">
+                    <div class="max-w-[82%] sm:max-w-[75%] rounded-2xl rounded-bl-sm px-4 py-3 chat-bubble-ai text-sm text-slate-100 leading-relaxed shadow-md">
+                        <div class="text-[11px] font-semibold text-indigo-300 mb-1">${escapeHtml(state.character.name)}</div>
+                        <div>${formatRoleplayText(text)}</div>
+                    </div>
+                `;
+            } else {
+                wrapper.innerHTML = `
+                    <div class="max-w-[82%] sm:max-w-[75%] rounded-2xl rounded-br-sm px-4 py-3 chat-bubble-user text-sm text-white leading-relaxed shadow-md">
+                        <div>${formatRoleplayText(text)}</div>
+                    </div>
+                `;
+            }
+
+            els.chatMessages.appendChild(wrapper);
+            els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+        }
+
+        /**
+         * Send User Message & Stream/Receive In-Character Response from Gemini
+         */
+        async function handleSendMessage(e) {
+            e.preventDefault();
+            if (state.isGenerating) return;
+
+            const userText = els.chatInput.value.trim();
+            if (!userText) return;
+
+            if (!state.isAwakened) {
+                awakenCharacter();
+                if (!state.isAwakened) return;
+            }
+
+            // Clear input & reset height
+            els.chatInput.value = "";
+            els.chatInput.style.height = "auto";
+
+            // Render user message
+            appendMessage("user", userText);
+            state.chatHistory.push({ role: "user", text: userText });
+
+            // Show typing indicator
+            state.isGenerating = true;
+            els.btnSendMessage.disabled = true;
+            els.chatTyping.classList.remove("hidden");
+            els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+
+            try {
+                const systemInstructionText = `You are roleplaying fully in-character as ${state.character.name}.
+Role / Archetype: ${state.character.role}
+Personality & Speech Style: ${state.character.personality}
+Backstory & Lore: ${state.character.backstory || "Not specified."}
+Visual Appearance: ${state.character.appearance || "Not specified."}
+
+Rules:
+1. Stay 100% in character at all times. Never break character or mention being an AI language model.
+2. Express physical actions, tone, or expressions briefly inside *asterisks* when natural.
+3. Keep responses engaging, conversational, and true to your character's voice (typically 1 to 3 concise paragraphs).`;
+
+                // Build Gemini conversation contents
+                const contents = state.chatHistory.map(turn => ({
+                    role: turn.role,
+                    parts: [{ text: turn.text }]
+                }));
+
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents,
+                    systemInstruction: {
+                        parts: [{ text: systemInstructionText }]
+                    }
+                };
+
+                const result = await fetchWithBackoff(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const replyText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!replyText) throw new Error("No response generated.");
+
+                state.chatHistory.push({ role: "model", text: replyText });
+                appendMessage("model", replyText);
+            } catch (error) {
+                console.error("Chat error:", error);
+                showToast("Connection hiccup while generating response. Please try again.", "error");
+            } finally {
+                state.isGenerating = false;
+                els.btnSendMessage.disabled = false;
+                els.chatTyping.classList.add("hidden");
+                els.chatInput.focus();
+            }
+        }
+
+        /**
+         * Load a Preset Character into the Form
+         */
+        function loadPreset(presetKey) {
+            const preset = PRESETS[presetKey];
+            if (!preset) return;
+
+            els.inputName.value = preset.name;
+            els.inputRole.value = preset.role;
+            els.inputAppearance.value = preset.appearance;
+            els.inputPersonality.value = preset.personality;
+            els.inputBackstory.value = preset.backstory;
+            els.inputGreeting.value = preset.greeting;
+
+            // Reset portrait placeholder with character's name
+            const placeholderUrl = `https://placehold.co/512x512/1e293b/a5b4fc?text=${encodeURIComponent(preset.name)}`;
+            els.portraitImg.src = placeholderUrl;
+            state.character.portraitUrl = placeholderUrl;
+
+            awakenCharacter();
+        }
+
+        /**
+         * Export Character Card as JSON Download
+         */
+        function exportCharacterCard() {
+            const data = {
+                name: els.inputName.value.trim() || "Unnamed Character",
+                role: els.inputRole.value.trim(),
+                appearance: els.inputAppearance.value.trim(),
+                personality: els.inputPersonality.value.trim(),
+                backstory: els.inputBackstory.value.trim(),
+                greeting: els.inputGreeting.value.trim(),
+                exportedAt: new Date().toISOString()
+            };
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${data.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "character"}-card.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast("Character card exported as JSON!", "success");
+        }
+
+        /**
+         * Mobile Tab Switching
+         */
+        function switchMobileTab(tab) {
+            if (tab === "forge") {
+                els.panelForge.classList.remove("hidden");
+                els.panelChat.classList.add("hidden");
+                els.panelChat.classList.remove("flex");
+
+                els.tabForge.classList.add("bg-indigo-600", "text-white", "shadow-md");
+                els.tabForge.classList.remove("bg-slate-800/70", "text-slate-400");
+
+                els.tabChat.classList.remove("bg-indigo-600", "text-white", "shadow-md");
+                els.tabChat.classList.add("bg-slate-800/70", "text-slate-400");
+            } else {
+                els.panelForge.classList.add("hidden");
+                els.panelChat.classList.remove("hidden");
+                els.panelChat.classList.add("flex");
+
+                els.tabChat.classList.add("bg-indigo-600", "text-white", "shadow-md");
+                els.tabChat.classList.remove("bg-slate-800/70", "text-slate-400");
+
+                els.tabForge.classList.remove("bg-indigo-600", "text-white", "shadow-md");
+                els.tabForge.classList.add("bg-slate-800/70", "text-slate-400");
+            }
+        }
+
+        // Event Listeners
+        els.btnGeneratePortrait.addEventListener("click", generatePortrait);
+        els.btnMagicAutofill.addEventListener("click", autoFleshLore);
+        els.btnApplyCharacter.addEventListener("click", awakenCharacter);
+        els.btnExportJson.addEventListener("click", exportCharacterCard);
+        els.chatForm.addEventListener("submit", handleSendMessage);
+
+        els.presetSelector.addEventListener("change", (e) => {
+            if (e.target.value) {
+                loadPreset(e.target.value);
+                e.target.value = "";
+            }
+        });
+
+        els.btnClearChat.addEventListener("click", () => {
+            if (!state.isAwakened) {
+                showToast("Awaken a character first to start a conversation.", "info");
+                return;
+            }
+            state.chatHistory = [{ role: "model", text: state.character.greeting }];
+            els.chatMessages.innerHTML = "";
+            appendMessage("model", state.character.greeting);
+            showToast("Conversation restarted.", "info");
+        });
+
+        // Auto-expand chat textarea & submit on Enter (Shift+Enter for newline)
+        els.chatInput.addEventListener("input", function () {
+            this.style.height = "auto";
+            this.style.height = Math.min(this.scrollHeight, 128) + "px";
+        });
+
+        els.chatInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                els.chatForm.dispatchEvent(new Event("submit"));
+            }
+        });
+
+        // Mobile tab listeners
+        els.tabForge.addEventListener("click", () => switchMobileTab("forge"));
+        els.tabChat.addEventListener("click", () => switchMobileTab("chat"));
+    </script>
+</body>
+</html>
